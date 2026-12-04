@@ -32,6 +32,46 @@ export const REACH_KEYFRAMES = {
   palmDown: 1.6,
 } as const;
 
+/**
+ * Sub-durations the select/reach timeline layers over its beats. Kept here so
+ * no component hardcodes a duration (contribution rule). The rail's other hands
+ * dim and the depth-of-field ramps in over RAIL_DIM / DOF_RAMP at t0.
+ */
+export const RAIL_DIM = 0.4;
+export const DOF_RAMP = 0.4;
+/** Small upward pop when the hand unhooks, and the palm-down rotate at the end. */
+export const UNHOOK_POP = 0.18;
+
+/**
+ * The ordered beat names of the select -> reach timeline, matching
+ * REACH_KEYFRAMES and design.md's timing table.
+ */
+export type ReachBeat = 'curl' | 'lift' | 'reach' | 'settle' | 'palmDown';
+
+/**
+ * Compute the absolute beat times (seconds) of the select -> reach timeline,
+ * scaled to the active budget. First-time runs use the full REACH_KEYFRAMES;
+ * repeat runs (seenFirstReach) halve every time (design.md: "times x 0.5"),
+ * landing within BIG_TRANSITION_REPEAT.
+ *
+ * Pure and side-effect free so it can be unit tested.
+ */
+export function reachBeats(repeat: boolean): Record<ReachBeat, number> {
+  const scale = repeat ? BIG_TRANSITION_REPEAT / BIG_TRANSITION_FIRST : 1;
+  return {
+    curl: REACH_KEYFRAMES.curl * scale,
+    lift: REACH_KEYFRAMES.lift * scale,
+    reach: REACH_KEYFRAMES.reach * scale,
+    settle: REACH_KEYFRAMES.settle * scale,
+    palmDown: REACH_KEYFRAMES.palmDown * scale,
+  };
+}
+
+/** Total duration of the select -> reach timeline for a given budget. */
+export function reachDuration(repeat: boolean): number {
+  return reachBeats(repeat).palmDown;
+}
+
 // --- Swap / finger-walk timeline keyframes (design.md) -----------------------
 export const SWAP_KEYFRAMES = {
   /** hand lowers to stand on fingertips */
@@ -50,6 +90,34 @@ export const SWAP_KEYFRAMES = {
 /** Shortened repeat finger-walk (~0.8s) once seenFirstWalk is true. */
 export const SWAP_REPEAT = 0.8;
 
+/** The ordered beat names of the swap -> finger-walk timeline (design.md). */
+export type SwapBeat = 'lower' | 'retreat' | 'swap' | 'walk' | 'reach' | 'settle';
+
+/**
+ * Absolute beat times (seconds) of the swap -> finger-walk timeline, scaled to
+ * the active budget. First-time runs use the full SWAP_KEYFRAMES; repeat runs
+ * (seenFirstWalk) compress to land within SWAP_REPEAT (design.md: "skip the
+ * walk-away, start from a short 2-step walk (~0.8s)"). Pure + side-effect free
+ * so it can be unit tested.
+ */
+export function swapBeats(repeat: boolean): Record<SwapBeat, number> {
+  const full = SWAP_KEYFRAMES.settle;
+  const scale = repeat ? SWAP_REPEAT / full : 1;
+  return {
+    lower: SWAP_KEYFRAMES.lower * scale,
+    retreat: SWAP_KEYFRAMES.retreat * scale,
+    swap: SWAP_KEYFRAMES.swap * scale,
+    walk: SWAP_KEYFRAMES.walk * scale,
+    reach: SWAP_KEYFRAMES.reach * scale,
+    settle: SWAP_KEYFRAMES.settle * scale,
+  };
+}
+
+/** Total duration of the swap -> finger-walk timeline for a given budget. */
+export function swapDuration(repeat: boolean): number {
+  return swapBeats(repeat).settle;
+}
+
 // --- Gesture / micro timings -------------------------------------------------
 export const THUMBS_UP = 0.4;
 export const PAPER_WRAP = 0.5;
@@ -59,6 +127,88 @@ export const SKIN_FLUSH = 1.0;
 export const PRICE_LINGER = 2.0;
 /** idle before a nail_tap toward camera */
 export const IDLE_TAP = 10.0;
+
+// --- Slab inspect (src/slab) -------------------------------------------------
+/**
+ * Exponential damping rate (per second) for the drag-to-rotate inertia on the
+ * slab. Higher = the hand coasts for less time after the pointer lifts. Used as
+ * the k in an `omega *= exp(-k*dt)` decay, so it is a rate, not a duration.
+ */
+export const DRAG_INERTIA_DAMPING = 4.5;
+/** Camera zoom-to-nail tween when a nail is clicked (and the reset back). */
+export const NAIL_ZOOM = 0.6;
+/** Per-finger forward wiggle when a nail is clicked. */
+export const NAIL_WIGGLE = 0.45;
+/** Double-click reset of the hand's rotation + camera to the default view. */
+export const INSPECT_RESET = 0.5;
+/**
+ * Minimum gap (seconds) between length-change creak one-shots while the length
+ * slider is dragged, so the event bus is not spammed every frame (task 8.3).
+ */
+export const LENGTH_CREAK_THROTTLE = 0.18;
+
+// --- Hand procedural animation (src/hand) ------------------------------------
+/**
+ * Default crossfade when the animation controller blends from one procedural
+ * clip to another. Short so gestures feel responsive, not mushy.
+ */
+export const HAND_CROSSFADE = 0.25;
+/** Period of the idle_relaxed breathing curl loop. */
+export const IDLE_BREATHE = 4.0;
+/** curl_anticipate: fingers curl inward before a reach. */
+export const CURL_ANTICIPATE = 0.3;
+/** Peak curl amount (radians at the proximal joint) for curl_anticipate. */
+export const CURL_AMOUNT = 0.9;
+/** twitch: quick small finger jitter on hover. */
+export const TWITCH = 0.18;
+/** Peak twitch amount (radians). */
+export const TWITCH_AMOUNT = 0.12;
+/** reach: wrist/fingers extend toward the camera. */
+export const REACH = 0.6;
+/** One full finger_walk_cycle (plant + lift of all four fingers). */
+export const FINGER_WALK_CYCLE = 1.2;
+/** point / beckon / crawl gesture settle. */
+export const POINT = 0.4;
+export const BECKON = 0.6;
+export const CRAWL_CYCLE = 1.4;
+/** nail_tap: fingers tap toward +Z. */
+export const NAIL_TAP = 0.5;
+/** Hover yaw spring: profile -> ~45deg toward camera. */
+export const HOVER_YAW_TARGET = Math.PI / 4;
+export const HOVER_YAW_STIFFNESS = 6.0;
+
+// --- Rail sway + hover + conveyor (src/rail) ---------------------------------
+/**
+ * Damped-pendulum sway (design.md: theta'' = -k.theta - c.theta' + impulse).
+ * SWAY_K is the restoring stiffness, SWAY_C the damping; per-hand a small
+ * random variation is applied to K so hands never swing in unison.
+ */
+export const SWAY_K = 9.0;
+export const SWAY_C = 1.1;
+/** Per-hand stiffness is SWAY_K * (1 +/- this fraction). */
+export const SWAY_K_VARIATION = 0.18;
+/** Rest sway amplitude (radians) folded through motion({kind:'sway'}). */
+export const SWAY_AMPLITUDE = 0.12;
+/** Conveyor acceleration -> swing impulse (radians/s per unit accel). */
+export const CONVEYOR_IMPULSE_SCALE = 0.6;
+/** How quickly the conveyor's own velocity decays once input stops (per s). */
+export const CONVEYOR_SETTLE = 4.0;
+/** Resting yaw: profile + ~15deg toward the camera so nails stay readable. */
+export const RAIL_YAW_REST = Math.PI / 12;
+/** Select yaw target: hand faces the camera (~90deg). */
+export const RAIL_YAW_SELECT = Math.PI / 2;
+/** Tag flip (front -> back) duration on hover/focus. */
+export const TAG_FLIP = 0.35;
+/** Non-matching hands slide off their hooks over this long when filters change. */
+export const FILTER_SLIDE_OFF = 0.45;
+/** Matching hands slide together to close gaps over this long. */
+export const FILTER_REFLOW = 0.4;
+
+// --- Nail geometry tweens (src/hand/nailGeometry) ----------------------------
+/** Shape swap crossfade when the nail shape changes. */
+export const NAIL_SHAPE_TWEEN = 0.4;
+/** Length slider tween when the nail length changes. */
+export const NAIL_LENGTH_TWEEN = 0.35;
 
 // --- Audio ramps (design.md audio design) ------------------------------------
 /** view-change layer volume ramp */
