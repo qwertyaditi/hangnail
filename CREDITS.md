@@ -2,6 +2,8 @@
 
 Hangnail is released under the MIT License (see `LICENSE`).
 
+Hand model: "generic-hand" from @webxr-input-profiles/assets, © 2019 Amazon, MIT License — https://github.com/immersive-web/webxr-input-profiles
+
 ## Third-party assets
 
 No third-party assets (3D models, textures, audio, or fonts) are bundled in the
