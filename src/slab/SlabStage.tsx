@@ -102,6 +102,8 @@ export default function SlabStage(): JSX.Element | null {
   const cameraTween = useRef<gsap.core.Tween | null>(null);
   /** Monotonic walk-step counter, incremented on each fingertip contact. */
   const walkStep = useRef(0);
+  /** Filled by the swap timeline with a camera-bob nudge; called per step. */
+  const bobRef = useRef<() => void>(() => {});
   const priceLingerStart = useRef<number | null>(null);
   const idleFired = useRef(false);
   const priceFired = useRef(false);
@@ -369,6 +371,8 @@ export default function SlabStage(): JSX.Element | null {
       targetColours: coloursTarget,
       repeat,
       restPosition: SLAB_POSE,
+      reduceMotion,
+      bobRef,
       onComplete: finish,
     });
   };
@@ -480,6 +484,8 @@ export default function SlabStage(): JSX.Element | null {
                 // the swap timeline); only emit while the swap walk runs.
                 if (!swapTl.current) return;
                 walkStep.current += 1;
+                // Nudge the camera bob on the actual fingertip contact.
+                bobRef.current();
                 emit({ type: 'walk:step', step: walkStep.current, finger });
               }}
             />

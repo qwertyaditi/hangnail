@@ -167,6 +167,15 @@ export const TWITCH_AMOUNT = 0.12;
 export const REACH = 0.6;
 /** One full finger_walk_cycle (plant + lift of all four fingers). */
 export const FINGER_WALK_CYCLE = 1.2;
+/**
+ * Camera bob amplitude (world units) nudged on each walk:step fingertip
+ * contact during the swap walk. Tiny. Routed through motion({kind:'shake'}) so
+ * reduced motion disables it entirely (design.md: camera bob is disabled under
+ * reduced motion).
+ */
+export const CAMERA_BOB = 0.012;
+/** How quickly a camera-bob nudge decays back to rest (per second). */
+export const CAMERA_BOB_RECOVER = 9.0;
 /** point / beckon / crawl gesture settle. */
 export const POINT = 0.4;
 export const BECKON = 0.6;

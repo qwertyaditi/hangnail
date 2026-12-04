@@ -1,0 +1,218 @@
+[
+  {
+    "id": "cold-cuts",
+    "name": "Cold Cuts",
+    "price": 18,
+    "defaultShape": "square",
+    "defaultLength": 0.35,
+    "finish": "matte",
+    "colourFamily": "grey",
+    "nails": {
+      "thumb": { "colour": "#b9bcbf" },
+      "index": { "colour": "#a7abae" },
+      "middle": { "colour": "#9a9ea1" },
+      "ring": { "colour": "#a7abae" },
+      "pinky": { "colour": "#b9bcbf" }
+    },
+    "palette": ["#b9bcbf", "#9a9ea1", "#2b1f1a"],
+    "tagline": "Butcher's best. Trimmed square, chilled to the bone."
+  },
+  {
+    "id": "grave-gloss",
+    "name": "Grave Gloss",
+    "price": 24,
+    "defaultShape": "round",
+    "defaultLength": 0.4,
+    "finish": "gloss",
+    "colourFamily": "black",
+    "nails": {
+      "thumb": { "colour": "#0b0d10" },
+      "index": { "colour": "#151a1f" },
+      "middle": { "colour": "#0b0d10" },
+      "ring": { "colour": "#151a1f" },
+      "pinky": { "colour": "#0b0d10" }
+    },
+    "palette": ["#0b0d10", "#151a1f", "#2a3236"],
+    "tagline": "Six feet of shine. Buried, polished, dug back up."
+  },
+  {
+    "id": "embalmed-almond",
+    "name": "Embalmed Almond",
+    "price": 28,
+    "defaultShape": "almond",
+    "defaultLength": 0.55,
+    "finish": "chrome",
+    "colourFamily": "silver",
+    "nails": {
+      "thumb": { "colour": "#c9ccd0" },
+      "index": { "colour": "#d9dde1" },
+      "middle": { "colour": "#c9ccd0" },
+      "ring": { "colour": "#d9dde1" },
+      "pinky": { "colour": "#c9ccd0" }
+    },
+    "palette": ["#c9ccd0", "#d9dde1", "#9a9ea1"],
+    "tagline": "Preserved to a mirror finish. Looks better dead."
+  },
+  {
+    "id": "coffin-nails",
+    "name": "Coffin Nails",
+    "price": 32,
+    "defaultShape": "coffin",
+    "defaultLength": 0.7,
+    "finish": "iridescent",
+    "colourFamily": "green",
+    "nails": {
+      "thumb": { "colour": "#9be36d" },
+      "index": { "colour": "#7cc457" },
+      "middle": { "colour": "#9be36d" },
+      "ring": { "colour": "#7cc457" },
+      "pinky": { "colour": "#9be36d" }
+    },
+    "palette": ["#9be36d", "#7cc457", "#2a3236"],
+    "tagline": "Fitted to measure. Lid optional, shimmer included."
+  },
+  {
+    "id": "widows-point",
+    "name": "Widow's Point",
+    "price": 36,
+    "defaultShape": "stiletto",
+    "defaultLength": 0.9,
+    "finish": "glitter",
+    "colourFamily": "red",
+    "nails": {
+      "thumb": { "colour": "#e3463b" },
+      "index": { "colour": "#b5342c" },
+      "middle": { "colour": "#e3463b" },
+      "ring": { "colour": "#b5342c" },
+      "pinky": { "colour": "#e3463b" }
+    },
+    "palette": ["#e3463b", "#b5342c", "#2b1f1a"],
+    "tagline": "Sharp enough to settle the estate. Sparkles while it stings."
+  },
+  {
+    "id": "morgue-matte",
+    "name": "Morgue Matte",
+    "price": 20,
+    "defaultShape": "round",
+    "defaultLength": 0.3,
+    "finish": "matte",
+    "colourFamily": "blue",
+    "nails": {
+      "thumb": { "colour": "#2a3236" },
+      "index": { "colour": "#394650" },
+      "middle": { "colour": "#2a3236" },
+      "ring": { "colour": "#394650" },
+      "pinky": { "colour": "#2a3236" }
+    },
+    "palette": ["#2a3236", "#394650", "#0b0d10"],
+    "tagline": "Drawer-cold and flat as a slab. No shine, no questions."
+  },
+  {
+    "id": "sodium-glow",
+    "name": "Sodium Glow",
+    "price": 26,
+    "defaultShape": "almond",
+    "defaultLength": 0.5,
+    "finish": "gloss",
+    "colourFamily": "amber",
+    "nails": {
+      "thumb": { "colour": "#ffcf8a" },
+      "index": { "colour": "#e6b36a" },
+      "middle": { "colour": "#ffcf8a" },
+      "ring": { "colour": "#e6b36a" },
+      "pinky": { "colour": "#ffcf8a" }
+    },
+    "palette": ["#ffcf8a", "#e6b36a", "#2b1f1a"],
+    "tagline": "The last warm bulb in the cold room. Glossed to flicker."
+  },
+  {
+    "id": "butchers-twine",
+    "name": "Butcher's Twine",
+    "price": 22,
+    "defaultShape": "square",
+    "defaultLength": 0.45,
+    "finish": "glitter",
+    "colourFamily": "amber",
+    "nails": {
+      "thumb": { "colour": "#c9a87c" },
+      "index": { "colour": "#8a6f4e" },
+      "middle": { "colour": "#c9a87c" },
+      "ring": { "colour": "#8a6f4e" },
+      "pinky": { "colour": "#c9a87c" }
+    },
+    "palette": ["#c9a87c", "#8a6f4e", "#2b1f1a"],
+    "tagline": "Wrapped, tagged and glittered. Tied off with a bow of thread."
+  },
+  {
+    "id": "chrome-rigor",
+    "name": "Chrome Rigor",
+    "price": 30,
+    "defaultShape": "coffin",
+    "defaultLength": 0.65,
+    "finish": "chrome",
+    "colourFamily": "silver",
+    "nails": {
+      "thumb": { "colour": "#aeb2b6" },
+      "index": { "colour": "#8f9397" },
+      "middle": { "colour": "#aeb2b6" },
+      "ring": { "colour": "#8f9397" },
+      "pinky": { "colour": "#aeb2b6" }
+    },
+    "palette": ["#aeb2b6", "#8f9397", "#0b0d10"],
+    "tagline": "Stiff, cold and gleaming. Set hard by morning."
+  },
+  {
+    "id": "nightshade",
+    "name": "Nightshade",
+    "price": 34,
+    "defaultShape": "stiletto",
+    "defaultLength": 0.85,
+    "finish": "iridescent",
+    "colourFamily": "purple",
+    "nails": {
+      "thumb": { "colour": "#5b3a74" },
+      "index": { "colour": "#7a4f99" },
+      "middle": { "colour": "#5b3a74" },
+      "ring": { "colour": "#7a4f99" },
+      "pinky": { "colour": "#5b3a74" }
+    },
+    "palette": ["#5b3a74", "#7a4f99", "#2a3236"],
+    "tagline": "A pointed little poison. Shifts colour as it slips in."
+  },
+  {
+    "id": "stitched-up",
+    "name": "Stitched Up",
+    "price": 19,
+    "defaultShape": "almond",
+    "defaultLength": 0.4,
+    "finish": "matte",
+    "colourFamily": "brown",
+    "nails": {
+      "thumb": { "colour": "#2b1f1a" },
+      "index": { "colour": "#4a3a30" },
+      "middle": { "colour": "#2b1f1a" },
+      "ring": { "colour": "#4a3a30" },
+      "pinky": { "colour": "#2b1f1a" }
+    },
+    "palette": ["#2b1f1a", "#4a3a30", "#8a6f4e"],
+    "tagline": "Waxed-thread dark, hand-sewn at the cuticle. Holds together nicely."
+  },
+  {
+    "id": "spectral-sheen",
+    "name": "Spectral Sheen",
+    "price": 29,
+    "defaultShape": "round",
+    "defaultLength": 0.5,
+    "finish": "iridescent",
+    "colourFamily": "teal",
+    "nails": {
+      "thumb": { "colour": "#4fb3a1" },
+      "index": { "colour": "#3a8f80" },
+      "middle": { "colour": "#4fb3a1" },
+      "ring": { "colour": "#3a8f80" },
+      "pinky": { "colour": "#4fb3a1" }
+    },
+    "palette": ["#4fb3a1", "#3a8f80", "#2a3236"],
+    "tagline": "Here, then gone. A ghost's own manicure, caught mid-fade."
+  }
+]

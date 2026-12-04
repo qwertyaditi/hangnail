@@ -23,8 +23,14 @@ import type { PerspectiveCamera } from 'three';
 import type { Group } from 'three';
 import type { Finger } from '../data/types';
 import type { HandHandle } from '../hand/Hand';
-import { WALK_FINGERS } from '../hand/bones';
-import { EASE_CAMERA, EASE_REACH, swapBeats } from './timings';
+import {
+  CAMERA_BOB,
+  CAMERA_BOB_RECOVER,
+  EASE_CAMERA,
+  EASE_REACH,
+  motion,
+  swapBeats,
+} from './timings';
 
 /** Back-of-slab staging depth (world Z) the hand retreats to before walking. */
 const BACK_Z = 0.4;
@@ -32,9 +38,6 @@ const BACK_Z = 0.4;
 const FRONT_Z = 2.4;
 /** How far into the fog (-Y dim via fog depth is handled by Z) the hand sinks. */
 const RETREAT_Z = -1.2;
-/** Camera bob amplitude per walk step (world units). Tiny. */
-const CAMERA_BOB = 0.012;
-
 export interface SwapTimelineConfig {
   /** The hand's transform (position + palm-down rotation) group. */
   transform: Group;
@@ -50,10 +53,19 @@ export interface SwapTimelineConfig {
   repeat: boolean;
   /** Resting world position the hand settles back to (palm-down centre). */
   restPosition: { x: number; y: number; z: number };
+  /** In-app reduce-motion toggle; disables the camera bob when set. */
+  reduceMotion?: boolean;
   /** Called once the timeline fully completes. */
   onComplete: () => void;
-  /** Fired at the swap beat, after materials are recoloured (reveal the tag). */
+  /** Fired at the settle beat, after the hand has walked back into view. */
   onRevealTag?: () => void;
+  /**
+   * Filled by the builder with a function the caller invokes on each
+   * `walk:step` fingertip contact to nudge the camera bob. Lets the bob be
+   * driven by the real step events (design.md) rather than a continuous sine.
+   * A no-op when there is no camera or reduced motion is on.
+   */
+  bobRef?: { current: () => void };
 }
 
 /**
@@ -70,8 +82,10 @@ export function buildSwapTimeline(config: SwapTimelineConfig): gsap.core.Timelin
     targetColours,
     repeat,
     restPosition,
+    reduceMotion,
     onComplete,
     onRevealTag,
+    bobRef,
   } = config;
   const beats = swapBeats(repeat);
 
@@ -89,17 +103,19 @@ export function buildSwapTimeline(config: SwapTimelineConfig): gsap.core.Timelin
     beats.retreat,
   );
 
-  // 0.45 dim/out of focus -> swap nail materials while hidden, reveal new tag.
+  // 0.45 dim/out of focus -> swap nail materials while hidden. The new tag is
+  // NOT revealed here: at this beat the hand is dim in the fog, so popping the
+  // tag in now would show it before the hand walks back. design.md reveals the
+  // new tag at settle (1.50), after the hand is in view again.
   tl.add(() => {
     for (const finger of FINGERS_ALL) {
       hand.setAccent(finger, targetColours[finger]);
     }
-    onRevealTag?.();
   }, beats.swap);
 
   // 0.50 finger_walk_cycle toward the camera. Each fingertip contact emits a
-  // walk:step (wired by the stage via the hand's onStep -> event bus) with a
-  // tiny camera bob layered here per the WALK_FINGERS plant schedule.
+  // walk:step (wired by the stage via the hand's onStep -> event bus); the same
+  // contact nudges the tiny camera bob through bobRef (see below).
   tl.add(() => hand.play('finger_walk_cycle'), beats.walk);
   tl.fromTo(
     transform.position,
@@ -111,26 +127,40 @@ export function buildSwapTimeline(config: SwapTimelineConfig): gsap.core.Timelin
     },
     beats.walk,
   );
-  if (camera) {
+
+  // Step-synced camera bob: each walk:step fingertip contact nudges the camera
+  // down by CAMERA_BOB; the nudge decays back to baseY over the following
+  // frames (design.md ties the bob to the fingertip contacts, not a continuous
+  // sine). Reduced motion disables it via motion({kind:'shake'}) -> 0.
+  const bobAmplitude = motion(CAMERA_BOB, { reduceMotion, kind: 'shake' });
+  if (camera && bobAmplitude > 0) {
     const baseY = camera.position.y;
-    const walkSpan = beats.reach - beats.walk;
-    const bobs = WALK_FINGERS.length * 2;
+    let offset = 0;
+    if (bobRef) {
+      bobRef.current = () => {
+        offset = -bobAmplitude;
+      };
+    }
+    // A zero-length offset tween we drive by hand each frame of the walk span.
     tl.to(
-      camera.position,
+      {},
       {
-        y: baseY,
-        duration: walkSpan,
+        duration: beats.reach - beats.walk,
         ease: 'none',
         onUpdate: () => {
-          const p = (tl.time() - beats.walk) / walkSpan;
-          camera.position.y = baseY + Math.sin(p * Math.PI * bobs) * CAMERA_BOB;
+          const dt = Math.max(gsap.ticker.deltaRatio() / 60, 1e-3);
+          offset += (0 - offset) * Math.min(CAMERA_BOB_RECOVER * dt, 1);
+          camera.position.y = baseY + offset;
         },
         onComplete: () => {
           camera.position.y = baseY;
+          if (bobRef) bobRef.current = () => {};
         },
       },
       beats.walk,
     );
+  } else if (bobRef) {
+    bobRef.current = () => {};
   }
 
   // 1.15 reach toward the camera.
@@ -156,6 +186,8 @@ export function buildSwapTimeline(config: SwapTimelineConfig): gsap.core.Timelin
   tl.add(() => hand.play('idle_relaxed'), beats.settle);
   tl.add(() => {
     yaw.rotation.y = 0;
+    // 1.50 reveal the new tag now the hand has walked back into view.
+    onRevealTag?.();
   }, beats.settle);
 
   return tl;
