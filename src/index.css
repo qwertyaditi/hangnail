@@ -1,0 +1,25 @@
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  background: #0b0d10;
+  color: #b9bcbf;
+  font-family: Inter, system-ui, sans-serif;
+  overflow: hidden;
+}
+
+.app-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+}
