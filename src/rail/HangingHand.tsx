@@ -218,8 +218,12 @@ export default function HangingHand({
           <meshStandardMaterial color="#6a7076" metalness={0.8} roughness={0.5} />
         </mesh>
 
-        {/* The hand itself: fingers-down (rotate so the wrist is at the top). */}
-        <group ref={handGroup} position={[0, -0.9, 0]} rotation={[0, RAIL_YAW_REST, Math.PI]}>
+        {/* The hand itself: fingers-down (rotate so the wrist is at the top).
+            With HAND_SCALE ~6 the hand is ~1.27m tall, so the wrist sits just
+            below the hook stem (whose bottom is at y=-0.16) rather than the old
+            -0.9 drop that was tuned for the ~0.21m native hand. The short stem
+            still visually bridges the rail bar to the wrist. */}
+        <group ref={handGroup} position={[0, -0.25, 0]} rotation={[0, RAIL_YAW_REST, Math.PI]}>
           <Hand
             ref={handle}
             productId={product.id}
@@ -230,20 +234,28 @@ export default function HangingHand({
             lod={far ? 'far' : 'near'}
           />
           {/* Butcher's tag tied to the wrist. Counter-rotate so the HTML tag
-              is not flipped upside down by the fingers-down transform. */}
-          <group rotation={[0, 0, Math.PI]} position={[0, -0.1, 0]}>
+              is not flipped upside down by the fingers-down transform. Kept near
+              the wrist (origin) now the hand hangs from just below the hook. */}
+          <group rotation={[0, 0, Math.PI]} position={[0, 0.02, 0]}>
             <Tag product={product} flipped={hovered} revealed={hovered} reduceMotion={reduceMotion} />
           </group>
         </group>
 
-        {/* Per-hand accent-green rim light, dark at rest, bright on hover. */}
+        {/* Per-hand accent-green rim light, dark at rest, bright on hover.
+            This light is a sibling of handGroup under `pivot`, so its position
+            is in PIVOT space. The hand body spans pivot-y [-0.25 (wrist at the
+            handGroup offset) .. -1.52 (fingertips, -0.25 - 1.27)], centre
+            ~ -0.886. y=-0.9 therefore sits on the hand's body centre (not low):
+            the -0.64 figure is the handGroup-LOCAL half-height, a different
+            frame. X/Z are pushed out to clear the wider ~0.46m hand and the
+            distance (2.6) reaches the taller body. */}
         <pointLight
           ref={rim}
           color={RIM_COLOUR}
           intensity={RIM_REST_INTENSITY}
-          distance={1.6}
+          distance={2.6}
           decay={2}
-          position={[0.3, -0.9, 0.4]}
+          position={[0.5, -0.9, 0.5]}
         />
       </group>
     </group>

@@ -205,8 +205,12 @@ export default function SlabStage(): JSX.Element | null {
     const perspective = camera instanceof PerspectiveCamera ? camera : null;
     if (!perspective) return;
     cameraTween.current?.kill();
+    // The enlarged palm-down hand points toward the camera with fingertips at
+    // ~SLAB_POSE.z + 1.27 = 4.27; the nail-zoom camera must stay beyond that,
+    // so the offset is +2.2 (z=5.2) rather than the old +0.9 that would have
+    // placed the camera inside the enlarged hand.
     const target = finger
-      ? { x: SLAB_POSE.x, y: SLAB_POSE.y + 0.08, z: SLAB_POSE.z + 0.9 }
+      ? { x: SLAB_POSE.x, y: SLAB_POSE.y + 0.15, z: SLAB_POSE.z + 2.2 }
       : CAMERA_DOLLY;
     cameraTween.current = gsap.to(perspective.position, {
       x: target.x,

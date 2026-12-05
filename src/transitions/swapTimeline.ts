@@ -38,6 +38,20 @@ const BACK_Z = 0.4;
 const FRONT_Z = 2.4;
 /** How far into the fog (-Y dim via fog depth is handled by Z) the hand sinks. */
 const RETREAT_Z = -1.2;
+/**
+ * Wrist Y the hand stands at while it is tipped UPRIGHT for the walk (between
+ * the `lower` and `reach` beats). The upright hand is HAND_SCALE-tall (~1.27m
+ * at scale 6), wrist at the top and fingers pointing DOWN, so with the wrist
+ * pinned at the slab rest y=1.4 the enlarged fingertips would plunge to
+ * y ~= 1.4 - 1.27 = 0.13 — through the slab top (SLAB_Y=0.9) and below the
+ * swap camera's frame (at FRONT_Z=2.4 the frame is ~2.34m tall centred on
+ * lookAt y=1.4, i.e. y in [0.23, 2.57]). Lifting the wrist to 2.17 stands the
+ * fingertips on the slab (2.17 - 1.27 = 0.9) and keeps the whole upright hand
+ * inside the frame (span y in [0.90, 2.17]). The final reach beat already
+ * tweens position.y back to restPosition.y, so this only stages the walk. Tuned
+ * for the enlarged hand; the native-scale hand (~0.21m) needed no Y lift.
+ */
+const WALK_Y = 2.17;
 export interface SwapTimelineConfig {
   /** The hand's transform (position + palm-down rotation) group. */
   transform: Group;
@@ -92,7 +106,10 @@ export function buildSwapTimeline(config: SwapTimelineConfig): gsap.core.Timelin
   const tl = gsap.timeline({ onComplete });
 
   // 0.00 lower onto fingertips at the back of the slab (tip the hand upright).
-  tl.set(transform.position, { z: BACK_Z }, beats.lower);
+  // Lift the wrist to WALK_Y so the enlarged upright hand stands ON the slab
+  // (fingertips clear the surface) and stays inside the swap camera's frame,
+  // instead of hanging from the slab rest y and clipping through it.
+  tl.set(transform.position, { z: BACK_Z, y: WALK_Y }, beats.lower);
   tl.to(transform.rotation, { x: 0, duration: beats.retreat - beats.lower, ease: EASE_CAMERA }, beats.lower);
   tl.add(() => hand.play('curl_anticipate'), beats.lower);
 
