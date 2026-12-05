@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Group, SpotLight, Vector3 } from 'three';
+import { on } from '../app/event-bus';
 import { useStore } from '../store/store';
 import { REDUCED_SWAY_SCALE, prefersReducedMotionOS } from '../transitions/timings';
 
@@ -47,6 +48,17 @@ export default function Lighting(): JSX.Element {
     [],
   );
 
+  // A `rush` scare triggers a brief bulb blackout flicker (design.md). This
+  // holds the performance.now() of the last blackout; the flicker envelope in
+  // useFrame drops the bulb to near-black then stutters back.
+  const blackoutAt = useRef(-Infinity);
+
+  useEffect(() => {
+    return on('scare:fire', (e) => {
+      if (e.variant === 'rush') blackoutAt.current = performance.now();
+    });
+  }, []);
+
   useFrame((_, delta) => {
     const reduced = reduceMotion || prefersReducedMotionOS();
     const swayScale = reduced ? REDUCED_SWAY_SCALE : 1;
@@ -84,7 +96,18 @@ export default function Lighting(): JSX.Element {
       const amp = (baseAmp + proximityAmp) * flickerScale;
       const n = flickerNoise(t);
       const factor = 1 + n * amp;
-      spot.current.intensity = BULB_BASE_INTENSITY * Math.max(0.2, factor);
+      let intensity = BULB_BASE_INTENSITY * Math.max(0.2, factor);
+
+      // Rush blackout: for ~0.45s after a rush, the bulb gutters near-black and
+      // stutters, then recovers. Not gated by reduced motion (an intensity cut,
+      // not motion), matching the flicker it builds on.
+      const since = (performance.now() - blackoutAt.current) / 1000;
+      if (since >= 0 && since < 0.45) {
+        const stutter = Math.sin(since * 60) > 0 ? 1 : 0;
+        const recover = since / 0.45;
+        intensity *= Math.min(1, 0.05 + stutter * recover);
+      }
+      spot.current.intensity = intensity;
     }
     // Keep delta referenced for frame-rate independent extensions later.
     void delta;

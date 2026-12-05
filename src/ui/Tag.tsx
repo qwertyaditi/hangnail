@@ -21,6 +21,12 @@ export interface TagProps {
   product: Product;
   /** Flip to the back face when true (driven by hover/focus on the hand). */
   flipped: boolean;
+  /**
+   * Reveal the tag (fade/scale in from hidden). Driven by the hand's hover OR
+   * its RailMirror button focus, so the tag is hidden at rest and only appears
+   * for the hand the user is pointing at or has keyboard-focused (req 2.5/2.6).
+   */
+  revealed: boolean;
   /** In-app reduce-motion toggle; gates the flip duration through motion(). */
   reduceMotion?: boolean;
 }
@@ -50,12 +56,15 @@ const faceBase: React.CSSProperties = {
  * The tag card. Non-interactive (pointerEvents none) so it never steals hover
  * from the hand mesh underneath; the hand drives `flipped`.
  */
-export default function Tag({ product, flipped, reduceMotion }: TagProps): JSX.Element {
+export default function Tag({ product, flipped, revealed, reduceMotion }: TagProps): JSX.Element {
   // Route the flip duration through motion() so reduced motion instant-snaps
   // the flip (motion('transition') collapses to the 250ms crossfade; 'shake'
   // -> 0). We want an instant snap under reduced motion, so a 0 duration is
   // used when reduced, otherwise the designed TAG_FLIP.
   const flipDuration = motion(TAG_FLIP, { reduceMotion, kind: 'shake' });
+  // The reveal fade shares the tag's flip timing so hover feels like one move;
+  // routed through the same motion() helper so reduced motion snaps it in.
+  const revealDuration = flipDuration;
   return (
     <Html
       center
@@ -64,7 +73,19 @@ export default function Tag({ product, flipped, reduceMotion }: TagProps): JSX.E
       position={[0, -0.12, 0.08]}
       style={{ pointerEvents: 'none', userSelect: 'none' }}
     >
-      <div style={{ width: 92, perspective: 400 }} aria-hidden="true">
+      <div
+        style={{
+          width: 92,
+          perspective: 400,
+          // Hidden at rest; fades + scales in only while the hand is hovered or
+          // keyboard-focused. pointerEvents stays none so it never steals hover.
+          opacity: revealed ? 1 : 0,
+          transform: revealed ? 'scale(1)' : 'scale(0.9)',
+          transition: `opacity ${revealDuration}s ease, transform ${revealDuration}s ease`,
+          pointerEvents: 'none',
+        }}
+        aria-hidden="true"
+      >
         {/* Twine tying the tag to the wrist. */}
         <div
           style={{

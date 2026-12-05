@@ -121,6 +121,10 @@ export function swapDuration(repeat: boolean): number {
 // --- Gesture / micro timings -------------------------------------------------
 export const THUMBS_UP = 0.4;
 export const PAPER_WRAP = 0.5;
+/** Twine tie beat right after the butcher-paper wrap reveal. */
+export const TWINE_TIE = 0.25;
+/** Morgue-drawer wishlist panel slide-out / slide-in. */
+export const DRAWER_SLIDE = 0.45;
 /** customisation skin flush wrist -> fingertips */
 export const SKIN_FLUSH = 1.0;
 /** linger on price before a point gesture */
@@ -226,6 +230,20 @@ export const AUDIO_VIEW_RAMP = 1.5;
 export const AUDIO_DUCK_RECOVER = 1.2;
 /** music ducked under a scare stinger */
 export const AUDIO_SCARE_DUCK_MS = 50;
+
+// --- Ghost scares (src/scares, design.md "Variants") -------------------------
+/** rush: ghost flies from the fog at the camera, "BOO!", total beat. */
+export const SCARE_RUSH = 1.2;
+/** rush: the 0.3s camera shake, routed through motion({kind:'shake'}). */
+export const SCARE_SHAKE = 0.3;
+/** peek: ghost half-out behind a rail hand; auto-vanishes after 4s. */
+export const SCARE_PEEK = 4.0;
+/** reflection: faint ghost in the slab reflection; <= 3s. */
+export const SCARE_REFLECTION = 3.0;
+/** bag: ghost pops out of the cart bag icon. */
+export const SCARE_BAG = 1.0;
+/** How long the chromatic-aberration / scareFx spike holds at peak before easing. */
+export const SCARE_FX_PEAK = 0.9;
 
 // --- Easings (GSAP names) ----------------------------------------------------
 /** camera moves */

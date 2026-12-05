@@ -6,12 +6,16 @@
  * slides non-matching hands off and closes gaps, an empty-filter state and an
  * offscreen focusable mirror list for keyboard selection.
  *
- * Hover is owned here so the pointer and the mirror list drive the same state;
- * selection sets store.selectedProductId and calls an optional onSelect entry
- * point the ViewDirector (FEAT-004) will connect for the reach timeline.
+ * Hover is shared through the store (store.hoveredProductId) so the pointer on
+ * the 3D hands and the DOM RailMirror overlay drive the same state; selection
+ * sets store.selectedProductId and calls an optional onSelect entry point the
+ * ViewDirector connects for the reach timeline. The HTML controls (FilterBar +
+ * RailMirror) render outside the Canvas in <RailOverlay>, not here, so their
+ * fixed positioning anchors to the viewport rather than the translated rail
+ * group.
  */
 
-import { Html, Instance, Instances } from '@react-three/drei';
+import { Instance, Instances } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { emit } from '../app/event-bus';
@@ -27,8 +31,6 @@ import {
   motion,
 } from '../transitions/timings';
 import EmptyHook from '../ui/EmptyHook';
-import FilterBar from '../ui/FilterBar';
-import RailMirror from '../ui/RailMirror';
 import HangingHand from './HangingHand';
 import { HOOK_SPACING, RAIL_HEIGHT, RAIL_Z, hookPositions } from './layout';
 
@@ -57,14 +59,15 @@ export default function Rail({ onSelect }: RailProps): JSX.Element {
   const reduceMotion = useStore((s) => s.settings.reduceMotion);
   const transitioning = useStore((s) => s.transitioning);
   const selectedProductId = useStore((s) => s.selectedProductId);
+  // Hover is shared through the store so the 3D hands and the DOM RailMirror
+  // overlay (rendered outside the Canvas) drive the same state.
+  const hoveredId = useStore((s) => s.hoveredProductId);
+  const setHoveredProduct = useStore((s) => s.setHoveredProduct);
 
   const { camera } = useThree();
 
   // Products that currently match the filter bar.
   const visible = useMemo<Product[]>(() => filterProducts(allProducts, filters), [filters]);
-
-  // Hover is shared between pointer and the mirror list.
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   // Task 5.5: non-matching hands slide off their hooks before they unmount,
   // rather than vanishing. `exiting` holds the products that dropped out of the
@@ -165,13 +168,18 @@ export default function Rail({ onSelect }: RailProps): JSX.Element {
 
   const getImpulse = useCallback(() => conveyor.current.impulse, []);
 
-  const handleHover = useCallback((productId: string, hovering: boolean) => {
-    setHoveredId((prev) => {
-      if (hovering) return productId;
-      return prev === productId ? null : prev;
-    });
-    emit({ type: 'hand:hover', productId, hovering });
-  }, []);
+  const handleHover = useCallback(
+    (productId: string, hovering: boolean) => {
+      const current = useStore.getState().hoveredProductId;
+      if (hovering) {
+        setHoveredProduct(productId);
+      } else if (current === productId) {
+        setHoveredProduct(null);
+      }
+      emit({ type: 'hand:hover', productId, hovering });
+    },
+    [setHoveredProduct],
+  );
 
   const handleSelect = useCallback(
     (productId: string) => {
@@ -193,6 +201,29 @@ export default function Rail({ onSelect }: RailProps): JSX.Element {
         <cylinderGeometry args={[0.04, 0.04, railWidth, 10]} />
         <meshStandardMaterial color={STEEL} metalness={0.9} roughness={0.35} />
       </mesh>
+
+      {/* Hidden-ghost easter egg (task 11.9): a tiny ghost tucked on the first
+          hook. Clicking it dispatches a window event the GhostDirector turns
+          into a single `rush` per session. Faint and small so it reads as a
+          find, not a button. */}
+      {visible.length > 0 && (
+        <mesh
+          position={[(targetX.get(visible[0].id) ?? xs[0] ?? 0) + 0.12, 0.06, 0.12]}
+          onClick={(e) => {
+            e.stopPropagation();
+            window.dispatchEvent(new CustomEvent('hangnail:easter-egg'));
+          }}
+        >
+          <sphereGeometry args={[0.035, 10, 10]} />
+          <meshStandardMaterial
+            color="#9be36d"
+            emissive="#9be36d"
+            emissiveIntensity={0.4}
+            transparent
+            opacity={0.5}
+          />
+        </mesh>
+      )}
 
       {/* Instanced hook rings, one per visible product. */}
       {visible.length > 0 && (
@@ -252,17 +283,13 @@ export default function Rail({ onSelect }: RailProps): JSX.Element {
         <EmptyHook onClear={() => setFilters({ shapes: [], colourFamilies: [], finishes: [] })} />
       )}
 
-      {/* HTML overlays: filter bar + offscreen mirror list. Rendered once via a
-          single Html portal anchored near the rail so they layer over the canvas. */}
-      <Html fullscreen style={{ pointerEvents: 'none' }}>
-        <FilterBar />
-        <RailMirror
-          products={visible}
-          hoveredId={hoveredId}
-          onHover={handleHover}
-          onSelect={handleSelect}
-        />
-      </Html>
+      {/* The HTML overlays (FilterBar + RailMirror) are NOT rendered here. A
+          drei <Html fullscreen> nested in this group (translated to
+          y=RAIL_HEIGHT) gets the group's world transform applied to its
+          container, which shifted the "fullscreen" overlay down-screen so the
+          filter panel floated in the middle. They now render as plain DOM
+          overlays in <App>, outside the Canvas, so their fixed positioning
+          anchors to the viewport. See src/ui/RailOverlay.tsx. */}
     </group>
   );
 }

@@ -17,6 +17,13 @@ export interface AppState {
   view: View;
   transitioning: boolean;
   selectedProductId?: string;
+  /**
+   * The product currently hovered or keyboard-focused on the rail. Shared in
+   * the store (not local to the Rail) so the 3D hands and the DOM RailMirror
+   * overlay drive the same hover state and the butcher's tag reveals in parity
+   * for pointer and keyboard (requirements 2.5/2.6).
+   */
+  hoveredProductId: string | null;
   customisation: Customisation;
   filters: Filters;
   cart: CartLine[];
@@ -40,6 +47,7 @@ export interface AppActions {
   setView: (view: View) => void;
   setTransitioning: (transitioning: boolean) => void;
   setSelectedProduct: (id: string | undefined) => void;
+  setHoveredProduct: (id: string | null) => void;
   setCustomisation: (patch: Partial<Customisation>) => void;
   setFilters: (patch: Partial<Filters>) => void;
   setCart: (cart: CartLine[]) => void;
@@ -71,6 +79,7 @@ const initialState: AppState = {
   view: 'splash',
   transitioning: false,
   selectedProductId: undefined,
+  hoveredProductId: null,
   customisation: {
     skinTone: '#b9bcbf',
     shape: 'square',
@@ -108,10 +117,18 @@ export const useStore = create<AppStore>()(
       setView: (view) => set({ view }),
       setTransitioning: (transitioning) => set({ transitioning }),
       setSelectedProduct: (selectedProductId) => set({ selectedProductId }),
+      setHoveredProduct: (hoveredProductId) => set({ hoveredProductId }),
       setCustomisation: (patch) =>
         set((state) => ({ customisation: { ...state.customisation, ...patch } })),
       setFilters: (patch) => set((state) => ({ filters: { ...state.filters, ...patch } })),
       setCart: (cart) => set({ cart }),
+      // Each add appends a new line rather than merging identical set +
+      // customisation lines. This is intentional: every CartLine carries its
+      // own frozen customisation snapshot (skin tone, shape, length, accents),
+      // so two "identical" adds are still distinct, independently-editable
+      // orders of the same customised set. Quantity controls and cartCount sum
+      // quantities, so totals stay correct. (Review finding 2: deliberate, not
+      // a bug — identical-line merging would be a nicety, not a correctness fix.)
       addToCart: (line) => set((state) => ({ cart: [...state.cart, line] })),
       setWishlist: (wishlist) => set({ wishlist }),
       toggleWishlist: (productId) => {

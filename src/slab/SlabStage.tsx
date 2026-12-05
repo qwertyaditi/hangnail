@@ -17,7 +17,7 @@
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import gsap from 'gsap';
 import { useEffect, useMemo, useRef } from 'react';
-import { Group, PerspectiveCamera } from 'three';
+import { Group, PerspectiveCamera, Vector3, type WebGLRenderer } from 'three';
 import { emit, on } from '../app/event-bus';
 import { getProductById } from '../data/products';
 import { Hand, type HandHandle } from '../hand/Hand';
@@ -39,6 +39,8 @@ import {
   motion,
 } from '../transitions/timings';
 import Slab from './Slab';
+import { ButcherPaperWrap, type WrapHandle } from '../cart/ButcherPaperWrap';
+import { PAPER_WRAP, THUMBS_UP, TWINE_TIE } from '../transitions/timings';
 import {
   DEFAULT_POSE,
   ZOOM_DEFAULT,
@@ -75,8 +77,14 @@ function fingerFromObjectName(name: string): Finger | null {
   return match ? (match[1] as Finger) : null;
 }
 
+/** Reused scratch vector for projecting the hand point to screen space. */
+const projected = new Vector3();
+
 export default function SlabStage(): JSX.Element | null {
   const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
+  const glRef = useRef<WebGLRenderer | null>(null);
+  glRef.current = gl;
 
   const view = useStore((s) => s.view);
   const transitioning = useStore((s) => s.transitioning);
@@ -90,6 +98,8 @@ export default function SlabStage(): JSX.Element | null {
   const transform = useRef<Group>(null);
   const yawGroup = useRef<Group>(null);
   const hand = useRef<HandHandle>(null);
+  const wrap = useRef<WrapHandle>(null);
+  const wrapTl = useRef<gsap.core.Timeline | null>(null);
 
   // Inspect state kept in refs so the per-frame loop is allocation-free.
   const pose = useRef<InspectPose>({ ...DEFAULT_POSE });
@@ -377,9 +387,71 @@ export default function SlabStage(): JSX.Element | null {
     });
   };
 
+  // --- Add to cart: thumbs_up -> paper wrap -> twine -> parcel arc ----------
+  const runAddToCart = (productId: string): void => {
+    const h = hand.current;
+    const w = wrap.current;
+    if (!h || wrapTl.current) return;
+    markInteraction();
+
+    // Project the hand's world rest point to a screen pixel so the HTML parcel
+    // starts on the hand (design.md: "HTML overlay position projected into 3D").
+    const gl = glRef.current;
+    let originX: number | undefined;
+    let originY: number | undefined;
+    if (gl) {
+      projected.set(SLAB_POSE.x, SLAB_POSE.y, SLAB_POSE.z).project(camera);
+      const rect = gl.domElement.getBoundingClientRect();
+      originX = rect.left + ((projected.x + 1) / 2) * rect.width;
+      originY = rect.top + ((1 - projected.y) / 2) * rect.height;
+    }
+
+    const thumbs = THUMBS_UP; // played via the hand's own motion()-aware crossfade
+    const wrapDur = motion(PAPER_WRAP, { reduceMotion });
+    const tieDur = motion(TWINE_TIE, { reduceMotion });
+
+    h.play('thumbs_up', { crossfade: motion(0.2, { reduceMotion }) });
+
+    const proxy = { r: 0 };
+    const tl = gsap.timeline({
+      onComplete: () => {
+        wrapTl.current = null;
+        w?.setReveal(0);
+      },
+    });
+    wrapTl.current = tl;
+
+    // Butcher-paper wrap reveal along the wrap axis (~0.5s).
+    tl.to(proxy, {
+      r: 1,
+      duration: wrapDur,
+      delay: thumbs * 0.5,
+      ease: 'power2.inOut',
+      onUpdate: () => w?.setReveal(proxy.r),
+    });
+    // Twine tie + rustle: the AudioDirector maps cart:wrap -> paper_rustle+twine.
+    tl.add(() => {
+      emit({ type: 'cart:wrap', productId });
+    });
+    tl.to({}, { duration: tieDur });
+    // Parcel arcs to the bag icon; the HTML overlay runs the flight + shake.
+    tl.add(() => {
+      emit({ type: 'cart:parcel', productId, originX, originY });
+    });
+    // Unwrap the hand again as the parcel leaves.
+    tl.to(proxy, {
+      r: 0,
+      duration: wrapDur * 0.6,
+      ease: 'power2.in',
+      onUpdate: () => w?.setReveal(proxy.r),
+    });
+    tl.add(() => h.play('idle_relaxed'));
+  };
+
   // --- Overlay commands + click-to-skip over the event bus ------------------
   useEffect(() => {
     if (!active) return;
+    const offAdd = on('cart:add', (e) => runAddToCart(e.productId));
     const offLinger = on('slab:priceLinger', (e) => {
       priceLingerStart.current = e.lingering ? Date.now() : null;
       markInteraction();
@@ -390,6 +462,7 @@ export default function SlabStage(): JSX.Element | null {
     });
     const offSwap = on('slab:swap', (e) => runSwap(e.productId));
     return () => {
+      offAdd();
       offLinger();
       offZoom();
       offSwap();
@@ -397,10 +470,11 @@ export default function SlabStage(): JSX.Element | null {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
-  // Click-to-skip the swap timeline (design.md: any click -> progress(1)).
+  // Click-to-skip the swap / wrap timeline (design.md: any click -> progress(1)).
   useEffect(() => {
     const skip = (): void => {
       if (swapTl.current) swapTl.current.progress(1);
+      if (wrapTl.current) wrapTl.current.progress(1);
     };
     window.addEventListener('pointerdown', skip);
     return () => window.removeEventListener('pointerdown', skip);
@@ -466,6 +540,7 @@ export default function SlabStage(): JSX.Element | null {
   return (
     <group>
       <Slab />
+      <ButcherPaperWrap ref={wrap} position={[SLAB_POSE.x, SLAB_POSE.y, SLAB_POSE.z]} />
       <group ref={transform} onClick={onHandClick}>
         <group ref={yawGroup}>
           {/* Fingers-down base orientation matching the rail/selection hand. */}

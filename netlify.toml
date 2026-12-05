@@ -1,0 +1,12 @@
+# Netlify static-site config for Hangnail (Vite SPA).
+# Build emits dist/; the SPA fallback sends unknown paths to index.html so the
+# client-side 404 (crawling hand) and the ?demo=1 flag both work on refresh.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
