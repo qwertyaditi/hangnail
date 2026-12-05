@@ -34,18 +34,33 @@ import {
 } from './timings';
 
 // --- Staging geometry (world units) -----------------------------------------
-/** Where the hand hangs before it unhooks (centre of the rail, body height). */
-const RAIL_POSE = { x: 0, y: 1.7, z: 0 };
+/**
+ * Where the hand's wrist hangs before it unhooks. Matches the rail hang height
+ * so the unhook starts exactly where the (enlarged) hand actually hangs:
+ * RAIL_HEIGHT (2.6) + HangingHand handGroup offset (-0.25) = 2.35. (Was 1.7,
+ * tuned for the old -0.9 hang of the native-scale hand.)
+ */
+const RAIL_POSE = { x: 0, y: 2.35, z: 0 };
 /**
  * The point in front of the camera the hand reaches toward and rests on the
  * slab (palm-down). Exported so <SlabStage> can continue from this exact end
  * state when the select -> reach timeline finishes.
  */
 export const SLAB_POSE = { x: 0, y: 1.4, z: 3.0 };
-/** Camera resting position (matches CameraRig) and its dolly-in target. */
-const CAMERA_REST = { x: 0, y: 1.1, z: 6.5 };
-/** Camera dolly-in target for the slab view (exported for <SlabStage> resets). */
-export const CAMERA_DOLLY = { x: 0, y: 1.25, z: 4.6 };
+/**
+ * Camera resting position; matches the rail CameraRig ([0,1.5,3.0]) so the
+ * back-to-rail reverse timeline lands on the same framing as the first paint.
+ * (Was {0,1.1,6.5}, which no longer matches the re-framed rail camera.)
+ */
+const CAMERA_REST = { x: 0, y: 1.5, z: 3.0 };
+/**
+ * Camera dolly-in target for the slab view (exported for <SlabStage> resets).
+ * Pulled back to z=5.8: the palm-down enlarged hand points toward the camera
+ * with fingertips reaching ~SLAB_POSE.z + 1.27 = 4.27, so the camera sits
+ * ~1.5m beyond the fingertips and the whole hand stays in frame. (Was z=4.6,
+ * which would have put the camera almost on the enlarged fingertips.)
+ */
+export const CAMERA_DOLLY = { x: 0, y: 1.25, z: 5.8 };
 /** Small upward pop as the hand lifts off the hook. */
 const POP_Y = 0.12;
 
@@ -209,7 +224,9 @@ export default function SelectionStage(): JSX.Element | null {
             z: camTo.z,
             duration: beats.settle,
             ease: EASE_CAMERA,
-            onUpdate: () => perspective.lookAt(0, 1.4, 0),
+            // Land looking at the rail's framing height (matches CameraRig's
+            // lookAt y=1.71) so returning to the rail matches the first paint.
+            onUpdate: () => perspective.lookAt(0, 1.71, 0),
           },
           0,
         );

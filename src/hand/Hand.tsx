@@ -51,6 +51,18 @@ import { createStitchMaterial } from './stitchMaterial';
 
 const MODEL_URL = '/models/hand.glb';
 
+/**
+ * Uniform upscale applied to every rendered hand. The GLB is only ~0.212m tall
+ * (0.077m wide) at native scale, so drawn 1:1 a hand reads as a thin dark speck
+ * (~8.5% of the rail camera's vertical frame). Scaling the whole model up by
+ * this factor makes it a chunky, solid hand that fills ~55-70% of the frame.
+ * 0.212 * 6 ~= 1.27m tall, 0.077 * 6 ~= 0.46m wide. Because the same <Hand> is
+ * reused on the rail, in the select->reach transition and on the slab, this one
+ * constant enlarges all three views (intended); the rail/slab/transition poses
+ * and cameras are tuned to this value. Keep it uniform so proportions hold.
+ */
+export const HAND_SCALE = 6;
+
 /** The skinned mesh name inside the GLB. */
 const SKIN_MESH_NAME = 'Mesh.001';
 
@@ -260,7 +272,7 @@ export const Hand = forwardRef<HandHandle, HandProps>(function Hand(
   );
 
   return (
-    <group ref={groupRef} name={`hand-${productId}`}>
+    <group ref={groupRef} name={`hand-${productId}`} scale={HAND_SCALE}>
       <primitive object={built.root} />
     </group>
   );

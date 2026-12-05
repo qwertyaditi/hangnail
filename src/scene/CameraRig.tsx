@@ -12,15 +12,16 @@ export default function CameraRig(): JSX.Element {
       fov={38}
       near={0.1}
       far={100}
-      // Pulled in close to the rail, a touch below the hands, so the small
-      // (~0.21m) GLB hands read large in profile instead of as distant specks.
-      // The hands hang at world y ~= RAIL_HEIGHT (2.6) + handGroup (-0.9) ~= 1.7;
-      // sitting at z=3.6 gives a ~2.5m tall frame that centres the lit row and
-      // keeps the side-on-at-hook-height intent (design.md "Rail rendering").
-      position={[0, 1.5, 3.6]}
-      // Aim at the hands' vertical centre (~1.7) rather than above them, so the
-      // row is centred in frame on the first paint after Enter.
-      onUpdate={(cam) => cam.lookAt(0, 1.7, 0)}
+      // Side-on at roughly hook height, a touch below. With HAND_SCALE ~6 the
+      // hand is ~1.27m tall; at z=3.0 the vertical frame is
+      // 2*3.0*tan(19deg) ~= 2.07m, so the hand fills ~1.27/2.07 ~= 61% of the
+      // frame (target 55-70%) and the enlarged row reads large in profile
+      // instead of as distant specks (design.md "Rail rendering").
+      position={[0, 1.5, 3.0]}
+      // Aim at the enlarged hand's vertical centre. The wrist hangs at
+      // RAIL_HEIGHT (2.6) + handGroup (-0.25) = 2.35 and the hand drops ~1.27m,
+      // so its centre is ~2.35 - 0.64 ~= 1.71; centring there frames the row.
+      onUpdate={(cam) => cam.lookAt(0, 1.71, 0)}
     />
   );
 }
