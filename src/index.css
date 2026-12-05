@@ -17,6 +17,24 @@ body {
   overflow: hidden;
 }
 
+/*
+ * Global keyboard focus ring (task 15.2). Every interactive overlay control
+ * gets a visible accent-green ring when reached by keyboard, so controls that
+ * do not define their own ring (cart bag, filters, slab HUD, discount tag) are
+ * still keyboard-discoverable. Components that set an inline/`focus-visible`
+ * ring in the accent colour simply match this. `:focus-visible` keeps the ring
+ * off pointer clicks.
+ */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #9be36d;
+  outline-offset: 2px;
+}
+
 .app-canvas {
   position: fixed;
   inset: 0;

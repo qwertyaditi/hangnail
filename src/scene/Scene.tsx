@@ -1,14 +1,17 @@
-import { PerformanceMonitor } from '@react-three/drei';
+import { PerformanceMonitor, Preload } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Color, FogExp2 } from 'three';
+import { on } from '../app/event-bus';
 import Rail from '../rail/Rail';
+import ScareStage from '../scares/ScareStage';
 import SlabStage from '../slab/SlabStage';
 import { useStore } from '../store/store';
 import SelectionStage from '../transitions/SelectionStage';
 import { useViewDirector } from '../transitions/ViewDirector';
 import BackWall from './BackWall';
 import CameraRig from './CameraRig';
+import AssetBoundary from './AssetBoundary';
 import Dust from './Dust';
 import Effects from './Effects';
 import Lighting from './Lighting';
@@ -31,8 +34,13 @@ const DPR_LOW = 1.5;
  */
 export default function Scene(): JSX.Element {
   const [dpr, setDpr] = useState<number>(DPR_FULL);
+  // Bumped by an `asset:retry` from the failure toast so the AssetBoundary (and
+  // the suspended GLB subtree beneath it) remounts and drei retries the load.
+  const [retryKey, setRetryKey] = useState(0);
   const view = useStore((s) => s.view);
   const { selectProduct } = useViewDirector();
+
+  useEffect(() => on('asset:retry', () => setRetryKey((k) => k + 1)), []);
 
   // The rail is mounted for the rail view and throughout the select / back
   // transitions (SelectionStage keeps view==='rail' until the timeline finishes,
@@ -60,9 +68,20 @@ export default function Scene(): JSX.Element {
         <Lighting />
         <Dust />
         <BackWall />
-        {showRail && <Rail onSelect={selectProduct} />}
-        <SelectionStage />
-        <SlabStage />
+        {/* The GLB-dependent subtree sits under an error boundary so a failed
+            asset load raises the retry toast instead of blanking the Canvas. */}
+        <AssetBoundary key={retryKey}>
+          {showRail && <Rail onSelect={selectProduct} />}
+          <SelectionStage />
+          <SlabStage />
+        </AssetBoundary>
+        {/* In-Canvas ghost scares (rush/peek/reflection), driven by the
+            GhostDirector over the event bus. */}
+        <ScareStage />
+        {/* Warm every GPU resource used by the mounted subtree (geometries,
+            materials, textures) so the first rail/slab transition never stalls
+            on an upload (task 15.4). Pairs with useGLTF.preload in Hand.tsx. */}
+        <Preload all />
       </Suspense>
       <Effects />
     </Canvas>

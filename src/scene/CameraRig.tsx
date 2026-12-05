@@ -12,12 +12,15 @@ export default function CameraRig(): JSX.Element {
       fov={38}
       near={0.1}
       far={100}
-      // Slightly off to the +Z side, a touch below hook height, looking at the
-      // centre of the room where hands will hang.
-      position={[0, 1.1, 6.5]}
-      // Look at a point a little below the camera so we read the rail from
-      // just underneath hook height.
-      onUpdate={(cam) => cam.lookAt(0, 1.4, 0)}
+      // Pulled in close to the rail, a touch below the hands, so the small
+      // (~0.21m) GLB hands read large in profile instead of as distant specks.
+      // The hands hang at world y ~= RAIL_HEIGHT (2.6) + handGroup (-0.9) ~= 1.7;
+      // sitting at z=3.6 gives a ~2.5m tall frame that centres the lit row and
+      // keeps the side-on-at-hook-height intent (design.md "Rail rendering").
+      position={[0, 1.5, 3.6]}
+      // Aim at the hands' vertical centre (~1.7) rather than above them, so the
+      // row is centred in frame on the first paint after Enter.
+      onUpdate={(cam) => cam.lookAt(0, 1.7, 0)}
     />
   );
 }

@@ -232,7 +232,7 @@ export default function HangingHand({
           {/* Butcher's tag tied to the wrist. Counter-rotate so the HTML tag
               is not flipped upside down by the fingers-down transform. */}
           <group rotation={[0, 0, Math.PI]} position={[0, -0.1, 0]}>
-            <Tag product={product} flipped={hovered} reduceMotion={reduceMotion} />
+            <Tag product={product} flipped={hovered} revealed={hovered} reduceMotion={reduceMotion} />
           </group>
         </group>
 

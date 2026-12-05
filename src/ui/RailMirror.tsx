@@ -8,27 +8,36 @@
  * The list is positioned off the left edge of the viewport (not display:none,
  * which would remove it from the tab order) and pops into view when any of its
  * buttons has focus, so sighted keyboard users can follow along.
+ *
+ * It renders as a plain DOM overlay (in <RailOverlay>, outside the R3F Canvas)
+ * so its `position:fixed` anchors to the viewport. Hover is read from and
+ * written to the store so pointer hover on the 3D hands and keyboard focus here
+ * drive the same shared state; selection goes through the ViewDirector.
  */
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { filterProducts } from '../data/filter';
+import { products as allProducts } from '../data/products';
 import type { Product } from '../data/types';
+import { useStore } from '../store/store';
+import { useViewDirector } from '../transitions/ViewDirector';
 
 const ACCENT = '#9be36d';
 
-export interface RailMirrorProps {
-  products: Product[];
-  hoveredId: string | null;
-  onHover: (productId: string, hovering: boolean) => void;
-  onSelect: (productId: string) => void;
-}
+export default function RailMirror(): JSX.Element {
+  const filters = useStore((s) => s.filters);
+  const hoveredId = useStore((s) => s.hoveredProductId);
+  const setHoveredProduct = useStore((s) => s.setHoveredProduct);
+  const { selectProduct } = useViewDirector();
 
-export default function RailMirror({
-  products,
-  hoveredId,
-  onHover,
-  onSelect,
-}: RailMirrorProps): JSX.Element {
+  const products = useMemo<Product[]>(() => filterProducts(allProducts, filters), [filters]);
+
   const [focusWithin, setFocusWithin] = useState(false);
+
+  /** Clear hover only if this product is still the hovered one. */
+  const clearHover = (id: string): void => {
+    if (useStore.getState().hoveredProductId === id) setHoveredProduct(null);
+  };
 
   const listStyle: React.CSSProperties = {
     position: 'fixed',
@@ -77,11 +86,11 @@ export default function RailMirror({
                 outline: active ? `2px solid ${ACCENT}` : 'none',
                 outlineOffset: 1,
               }}
-              onFocus={() => onHover(p.id, true)}
-              onBlur={() => onHover(p.id, false)}
-              onPointerEnter={() => onHover(p.id, true)}
-              onPointerLeave={() => onHover(p.id, false)}
-              onClick={() => onSelect(p.id)}
+              onFocus={() => setHoveredProduct(p.id)}
+              onBlur={() => clearHover(p.id)}
+              onPointerEnter={() => setHoveredProduct(p.id)}
+              onPointerLeave={() => clearHover(p.id)}
+              onClick={() => selectProduct(p.id)}
             >
               {p.name} (${p.price})
             </button>
