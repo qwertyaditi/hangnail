@@ -2,6 +2,11 @@ import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { Suspense, useState } from 'react';
 import { Color, FogExp2 } from 'three';
+import Rail from '../rail/Rail';
+import SlabStage from '../slab/SlabStage';
+import { useStore } from '../store/store';
+import SelectionStage from '../transitions/SelectionStage';
+import { useViewDirector } from '../transitions/ViewDirector';
 import BackWall from './BackWall';
 import CameraRig from './CameraRig';
 import Dust from './Dust';
@@ -26,6 +31,14 @@ const DPR_LOW = 1.5;
  */
 export default function Scene(): JSX.Element {
   const [dpr, setDpr] = useState<number>(DPR_FULL);
+  const view = useStore((s) => s.view);
+  const { selectProduct } = useViewDirector();
+
+  // The rail is mounted for the rail view and throughout the select / back
+  // transitions (SelectionStage keeps view==='rail' until the timeline finishes,
+  // so the un-selected hands dim in place). The slab swap runs with view==='slab'
+  // and transitioning===true, where the rail must stay hidden.
+  const showRail = view === 'rail';
 
   return (
     <Canvas
@@ -47,6 +60,9 @@ export default function Scene(): JSX.Element {
         <Lighting />
         <Dust />
         <BackWall />
+        {showRail && <Rail onSelect={selectProduct} />}
+        <SelectionStage />
+        <SlabStage />
       </Suspense>
       <Effects />
     </Canvas>

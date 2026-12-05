@@ -16,7 +16,14 @@ export type AppEvent =
   | { type: 'scare:fire'; variant: 'rush' | 'peek' | 'reflection' | 'bag' }
   | { type: 'scare:peek' }
   | { type: 'motion:start'; kind: 'reach' | 'walk' | 'wrap' }
-  | { type: 'motion:end'; kind: 'reach' | 'walk' | 'wrap' };
+  | { type: 'motion:end'; kind: 'reach' | 'walk' | 'wrap' }
+  // Slab customise one-shots + slab UI -> hand commands. The HTML overlay lives
+  // outside the R3F Canvas, so these cross that boundary through the bus (a
+  // module singleton) rather than React context, which R3F does not forward.
+  | { type: 'nail:creak' }
+  | { type: 'slab:priceLinger'; lingering: boolean }
+  | { type: 'slab:zoomNail'; finger: Finger | null }
+  | { type: 'slab:swap'; productId: string };
 
 export type AppEventType = AppEvent['type'];
 

@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BIG_TRANSITION_FIRST,
+  BIG_TRANSITION_REPEAT,
+  REACH_KEYFRAMES,
   REDUCED_CROSSFADE,
   REDUCED_SWAY_SCALE,
   motion,
   prefersReducedMotionOS,
+  reachBeats,
+  reachDuration,
 } from './timings';
 
 type MatchMediaFn = typeof window.matchMedia;
@@ -60,5 +64,36 @@ describe('motion()', () => {
     vi.stubGlobal('matchMedia', undefined);
     window.matchMedia = undefined as unknown as MatchMediaFn;
     expect(prefersReducedMotionOS()).toBe(false);
+  });
+});
+
+describe('reachBeats()', () => {
+  it('returns the raw keyframes at first-time scale', () => {
+    expect(reachBeats(false)).toEqual(REACH_KEYFRAMES);
+  });
+
+  it('keeps beats in ascending order', () => {
+    const b = reachBeats(false);
+    expect(b.curl).toBeLessThan(b.lift);
+    expect(b.lift).toBeLessThan(b.reach);
+    expect(b.reach).toBeLessThan(b.settle);
+    expect(b.settle).toBeLessThan(b.palmDown);
+  });
+
+  it('halves every beat on the repeat budget (design.md "times x 0.5")', () => {
+    const first = reachBeats(false);
+    const repeat = reachBeats(true);
+    (Object.keys(first) as (keyof typeof first)[]).forEach((k) => {
+      expect(repeat[k]).toBeCloseTo(first[k] * 0.5);
+    });
+  });
+
+  it('lands the first-time transition within the first-time budget', () => {
+    expect(reachDuration(false)).toBeLessThanOrEqual(BIG_TRANSITION_FIRST + 1e-9);
+    expect(reachDuration(false)).toBe(REACH_KEYFRAMES.palmDown);
+  });
+
+  it('lands the repeat transition within the repeat budget', () => {
+    expect(reachDuration(true)).toBeLessThanOrEqual(BIG_TRANSITION_REPEAT + 1e-9);
   });
 });
